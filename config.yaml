@@ -1,0 +1,48 @@
+# ─── ArmorCode Auto-Remediation Configuration ───────────────────────────────
+#
+# Tokens are loaded from environment variables (never put secrets here):
+#   ARMORCODE_TOKEN  — ArmorCode API key (type: API)
+#   GITHUB_TOKEN     — GitHub PAT or App token with repo + PR write access
+#
+# Usage:
+#   python3 auto_remediate.py                    # normal run
+#   python3 auto_remediate.py --dry-run          # preview without changes
+#   python3 auto_remediate.py --config other.yaml
+
+armorcode:
+  base_url: "https://app.armorcode.com"
+
+github:
+  # owner/repo mapping is derived from ArmorCode finding data.
+  # If findings don't include repo info, set a default here:
+  default_owner: ""       # e.g., "my-org"
+  default_repo: ""        # e.g., "my-app" (leave empty to skip findings without repo info)
+
+# ─── Finding Filters ────────────────────────────────────────────────────────
+# Only findings matching ALL filters are processed.
+
+filters:
+  severity:
+    - "Critical"
+    - "High"
+  status:
+    - "OPEN"
+  sources: []              # SCA tool names, e.g., ["Dependabot", "Snyk"]. Empty = all.
+  tags: []                 # ArmorCode tags, e.g., ["armorcode.group:my-team"]. Empty = all.
+
+# ─── Remediation Behavior ───────────────────────────────────────────────────
+
+remediation:
+  auto_pr: true            # Create PRs for findings with deterministic fixes
+  fallback_issue: true     # Create GitHub Issues for findings without a fix
+  dry_run: false           # Preview mode — log actions without making any changes
+  branch_prefix: "auto-fix"
+  pr_labels:
+    - "auto-remediation"
+    - "security"
+  issue_labels:
+    - "security"
+    - "needs-remediation"
+  max_prs_per_run: 25      # Safety limit to prevent PR floods
+  update_armorcode_status: true   # Update finding status after PR/issue creation
+  status_after_pr: "CONFIRMED"    # Status to set after PR is created
